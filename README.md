@@ -157,15 +157,15 @@ use_accel = get_fc_state() <= FC_STATE_LAUNCH_DETECT;
 
 ```mermaid
 stateDiagram-v2
-    direction LR
+    direction TB
     state "Accelerometer correction ON" as ON {
-        direction LR
+        direction TB
         [*] --> IDLE
         IDLE --> CALIB
         CALIB --> LAUNCH_DETECT
     }
     state "Accelerometer correction OFF, gyro only" as OFF {
-        direction LR
+        direction TB
         ASCENT --> COAST: burnout
         COAST --> APOGEE: missed on this flight
         APOGEE --> DESCENT
@@ -249,7 +249,7 @@ The logged Z value sits near −1,400 µT. That is far beyond Earth's field.
 The plan is to detect apogee from a fused vertical velocity: the moment it drops below zero, the rocket is falling. Two filters work together. Neither is in the flight firmware yet. Both have been tested on this flight's log.
 
 ```mermaid
-flowchart LR
+flowchart TD
     G["Gyro"] --> M["MEKF<br/>attitude and gyro bias"]
     A["Accelerometer"] -- "pad only" --> M
     A --> R["Rotate to vertical,<br/>remove gravity"]
