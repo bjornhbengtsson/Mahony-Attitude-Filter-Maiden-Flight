@@ -1,8 +1,8 @@
 # Mahony Attitude Filter Maiden Flight
 
-[![Film loop: the flight computer, a sensor powering on, the rocket closing up, then the real liftoff](media/hero.webp)](https://youtu.be/Ic4csHnUf3A)
+[![Film loop: the flight computer, a sensor powering on, the rocket closing up, then the real liftoff](media/hero.webp)](https://youtu.be/AqYHhS2tfgw)
 
-*Click the loop to watch the [full film on YouTube](https://youtu.be/Ic4csHnUf3A) (71 s, with launch audio). The launch footage and the numbers on screen are real.*
+*Click the loop to watch the [full film on YouTube](https://youtu.be/AqYHhS2tfgw) (71 s, with a soundtrack over the real launch audio). The launch footage and the numbers on screen are real.*
 
 An attitude filter written in embedded C. Successfully flown on its maiden high power rocket flight on 24 October 2026.
 
