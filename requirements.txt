@@ -1,0 +1,6 @@
+# Analysis. The film needs requirements-film.txt as well.
+numpy>=2.0
+pandas
+scipy
+matplotlib
+opencv-python-headless

@@ -1,0 +1,45 @@
+name: analysis
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: analysis
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install Python packages
+        run: pip install -r ../requirements.txt
+      - name: Compile the replay
+        run: gcc -O2 -I../firmware_as_flown -Ireplay ../firmware_as_flown/mahony.c ../firmware_as_flown/math_sdr.c replay/replay.c -lm -o replay/replay
+      - name: Compile the MEKF replay
+        run: gcc -O2 -I../firmware_as_flown -I../mekf -Ireplay ../mekf/mekf.c ../firmware_as_flown/math_sdr.c replay/mekf_replay.c -lm -o replay/mekf_replay
+      - name: Compare the replay with the flight log
+        run: python evidence.py
+      - name: Redraw the evidence plots
+        run: python plots.py
+      - name: Check roll against the magnetometer
+        run: python mag_roll.py
+      - name: Replay the MEKF apogee detector
+        run: python apogee_mekf.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plots
+          path: |
+            media/evidence.png
+            media/mag_roll.png
+            media/apogee_mekf.png

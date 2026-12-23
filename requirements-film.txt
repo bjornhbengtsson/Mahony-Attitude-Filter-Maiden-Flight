@@ -1,0 +1,7 @@
+# Film only. Not needed for the analysis.
+-r requirements.txt
+cairocffi
+bpy
+cascadio
+gerbonara
+cairosvg

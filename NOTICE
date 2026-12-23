@@ -1,0 +1,33 @@
+mahony-flight-showcase
+Copyright (c) 2026 Bjorn Bengtsson
+
+This repository contains work from Sun Devil Rocketry.
+
+1. Flight filter: firmware_as_flown/
+   Copyright (c) 2025 Sun Devil Rocketry. BSD-3-Clause.
+   Unmodified files from https://github.com/SunDevilRocketry/mod
+   at commit f3f4bef522489b06893c1f183704b4cbdb288142.
+   The original LICENSE and NOTICE are kept in that folder.
+
+2. MEKF: mekf/
+   Written by Bjorn Bengtsson for Sun Devil Rocketry. BSD-3-Clause.
+   Unmodified mekf.c and mekf.h from
+   https://github.com/bjornhbengtsson/guidance-navigation-control
+   at commit f7569defca3e07f69770b3aa07282753a7ad70fb, folder upstream/sdr-rev2/mekf.
+   Not flown. The licence is kept in that folder.
+
+3. Flight computer board design
+   These files are made from the board design published at
+   https://github.com/SunDevilRocketry/Flight-Computer:
+     blender/assets/fc_rev2.glb
+     blender/assets/silk_top.png
+     blender/assets/copper_top.png
+     sound/Flight-Computer-top-pos.csv
+   That repository has no licence file. These four files are NOT covered by
+   the BSD-3-Clause licence in this repository. All rights stay with Sun Devil
+   Rocketry.
+
+4. Flight log, photo, video, film and stills: data/ and media/
+   These are included to document the flight. They are NOT covered by the
+   BSD-3-Clause licence in this repository. The Sun Devil Rocketry name and
+   logo belong to Sun Devil Rocketry.

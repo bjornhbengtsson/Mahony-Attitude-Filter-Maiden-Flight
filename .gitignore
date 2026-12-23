@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+analysis/replay/replay
+frames/
+stills_test/
+out/
+*.wav
+docs/HANDOFF.md
+PROMPT.md
+CLAUDE.md
+analysis/replay/*.exe
+analysis/replay/mekf_replay
+.venv/
