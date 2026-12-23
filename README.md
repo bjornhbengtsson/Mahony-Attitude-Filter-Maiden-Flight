@@ -1,8 +1,8 @@
 # Mahony Attitude Filter Maiden Flight
 
-[![Film loop: the flight computer, a sensor powering on, the rocket closing up, then the real liftoff](media/hero.webp)](media/film.mp4)
+[![Film loop: the flight computer, a sensor powering on, the rocket closing up, then the real liftoff](media/hero.webp)](https://youtu.be/Ic4csHnUf3A)
 
-*Click the loop for the full film (71 s, with launch audio). The launch footage and the numbers on screen are real.*
+*Click the loop to watch the [full film on YouTube](https://youtu.be/Ic4csHnUf3A) (71 s, with launch audio). The launch footage and the numbers on screen are real.*
 
 A Mahony filter on the Sun Devil Rocketry flight computer aligned the rocket on the pad, then carried its attitude through flight on the gyro alone.
 
