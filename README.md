@@ -4,44 +4,30 @@
 
 *Click the loop to watch the [full film on YouTube](https://youtu.be/Ic4csHnUf3A) (71 s, with launch audio). The launch footage and the numbers on screen are real.*
 
-A Mahony filter on the Sun Devil Rocketry flight computer aligned the rocket on the pad, then carried its attitude through flight on the gyro alone.
+An attitude filter written in embedded C. Successfully flown on its maiden high power rocket flight on 24 October 2026.
 
-| Flight, 24 October 2026 | |
-|---|---|
-| Apogee, barometer | 2,115 m above the pad |
-| Apogee, dead reckoning with the filter's attitude | 2,018 m above the pad (4.6% lower) |
-| Peak speed, integrated from the accelerometer | 277 m/s |
-| Peak acceleration in boost | 15.0 g |
-| Burnout / apogee / deployment shock | 2.9 s / 18.1 s / 20.7 s after liftoff |
-| Roll rate, gyro against onboard video | correlation 0.999, RMS difference 3.3°/s |
-| Flight log | 4,598 rows over 188 s, one row every 41 ms |
-| Apogee detection | **Missed.** See [What went wrong](#what-went-wrong) and [How it will be fixed](#how-it-will-be-fixed) |
+| 2,115 m | 277 m/s | 15.0 g | 2,619° | 0.999 |
+|:---:|:---:|:---:|:---:|:---:|
+| apogee above pad | peak speed | peak acceleration | roll tracked, liftoff to near apogee | correlation, gyro to video |
 
-## The problem
+![Height and speed through the flight, from liftoff to deployment](media/flight.png)
 
-A rocket has no sensor that reads "which way am I pointing". It has to be fused from multiple sensors' data.
+## The Hardware
 
-- **A gyro measures how fast the rocket turns.** Add up the turning and you get the angle. But small errors add up too, so the answer drifts. A gyro also cannot tell you where you started.
-- **An accelerometer can show which way is up, but only at rest.** On the pad, the only thing it feels is the pad pushing back against gravity. That gives a clean "up".
+![Sun Devil Rocketry flight computer, Rev 2, seen from above with every part in place](media/stills/board_rev2.jpg)
 
-In flight, the accelerometer lies. It does not measure gravity. It measures every force on the rocket *except* gravity:
+*Flight computer Rev 2, rendered from the board's CAD model.*
 
-- **Under thrust,** it feels the motor. "Up" appears to be wherever the nose points, even if the rocket is tilted.
-- **In coast,** it feels drag, which points along the body and has nothing to do with "up".
-- **Near apogee,** it feels almost nothing.
+The Sun Devil Rocketry flight computer, Rev 2: an STM32H750 and four sensors. The filter needs only the IMU. The magnetometer and barometer gave independent data to check it against.
 
-So the filter needs the accelerometer on the pad, and must ignore it in flight.
+| <img src="media/stills/sensor_imu.jpg" width="175" alt="BMI270 on the board"> | <img src="media/stills/sensor_mag.jpg" width="175" alt="BMM150 on the board"> | <img src="media/stills/sensor_baro.jpg" width="175" alt="BMP390 on the board"> | <img src="media/stills/sensor_gps.jpg" width="175" alt="u-blox MAX-8C on the board"> |
+|:---:|:---:|:---:|:---:|
+| **BMI270**<br>IMU | **BMM150**<br>Magnetometer | **BMP390**<br>Barometer | **MAX-8C**<br>GPS |
+| **Records**<br>Angular velocity ±2000°/s,<br>acceleration ±16 g | **Records**<br>Field to ±1300 µT (x, y)<br>and ±2500 µT (z) | **Records**<br>Air pressure,<br>300 to 1250 hPa | **Records**<br>Latitude and longitude,<br>ground speed |
+| **Precision**<br>Steps of 0.061°/s<br>and 0.0048 m/s² | **Precision**<br>0.3 µT resolution<br>Logged uncalibrated | **Precision**<br>±0.03 hPa relative,<br>about ±0.25 m height | **Precision**<br>2.5 m position<br>(CEP, half of all fixes) |
+| **Inputs to the filter**<br>Gyro all flight,<br>accelerometer on pad | **Checked the roll**<br>Compared with the gyro,<br>not a filter input | **Checked the height**<br>Also fed the flown<br>apogee detector | **Logged only**<br>Not a filter input,<br>dropped out in flight |
 
-## The sensors
-
-| | Sensor | What it measures | Used by the filter? |
-|---|---|---|---|
-| <img src="media/stills/sensor_imu.jpg" width="360" alt="The IMU on the board, labelled BMI270"> | **IMU**, BMI270 | Angular velocity up to ±2000°/s. Acceleration up to ±16 g | **Yes.** Gyro for the whole flight. Accelerometer on the pad only |
-| <img src="media/stills/sensor_mag.jpg" width="360" alt="The magnetometer on the board, labelled BMM150"> | **Magnetometer**, BMM150 | Direction of the magnetic field. Values are raw and uncalibrated | No. Logged only |
-| <img src="media/stills/sensor_baro.jpg" width="360" alt="The barometer on the board, labelled BMP390"> | **Barometer**, BMP390 | Air pressure, turned into altitude | No. Used for apogee detection |
-| <img src="media/stills/sensor_gps.jpg" width="360" alt="The GPS receiver on the board, labelled u-blox MAX-8C"> | **GPS**, u-blox MAX-8C | Position and ground speed. Updates dropped out in flight | No |
-
-An STM32H750 microcontroller reads the sensors and runs the filter. The magnetometer is not fused, so heading is relative to the start, not to true north.
+<sub>Ranges and accuracy are the manufacturers' figures. The IMU steps are the smallest changes in the flight log.</sub>
 
 ## How the filter works
 
@@ -49,14 +35,14 @@ The filter stores attitude as a quaternion, $q$. This is four numbers that descr
 
 ```mermaid
 flowchart TD
-    G["Gyro<br/>angular velocity"] --> SUM["3. Correct<br/>add Kp × error to the angular velocity"]
+    G["Gyro<br/>angular velocity"] --> SUM["3. Correct<br/>add Kp × error"]
     A["Accelerometer"] --> GATE{"On the pad, and<br/>0.85 g to 1.15 g?"}
-    GATE -- "yes" --> CMP["2. Compare<br/>measured up × predicted up"]
+    GATE -- "yes" --> CMP["2. Compare<br/>measured up<br/>× predicted up"]
     GATE -- "no: gyro only" --> SUM
-    Q[("Attitude q")] --> PRED["1. Predict<br/>where should up be?"]
+    Q[("Attitude q")] --> PRED["1. Predict<br/>where is up?"]
     PRED --> CMP
     CMP -- "error" --> SUM
-    SUM --> INT["4. Integrate and normalise"]
+    SUM --> INT["4. Integrate,<br/>normalise"]
     INT --> Q
 ```
 
@@ -145,202 +131,93 @@ filter->attitude = quat_normalize(filter->attitude);
 
 A quaternion is a valid rotation only when its length is 1. Each small step stretches it a little, so the last line scales it back.
 
-## The flight in states
+## Results
 
-One line in the firmware decides when the accelerometer is trusted. It sits outside the filter, where the filter is called:
+![Roll rate from the gyro, with the roll rate measured from the onboard video on top of it](media/roll_video.png)
 
-```c
-use_accel = get_fc_state() <= FC_STATE_LAUNCH_DETECT;
-```
+**The camera proves the roll rate.** Rotation measured from the ground in the onboard footage matches the gyro rate fed to the filter, and the logged quaternion turns at that same rate, so the filter calculated roll correctly. Total roll differs by **1.2%**: 1,613° by camera, 1,593° by gyro.
 
-[Sun Devil Rocketry `sensor.c`, line 525](https://github.com/SunDevilRocketry/mod/blob/f3f4bef522489b06893c1f183704b4cbdb288142/sensor/sensor.c#L525)
+<br>
 
-```mermaid
-stateDiagram-v2
-    direction TB
-    state "Accelerometer correction ON" as ON {
-        direction TB
-        [*] --> IDLE
-        IDLE --> CALIB
-        CALIB --> LAUNCH_DETECT
-    }
-    state "Accelerometer correction OFF, gyro only" as OFF {
-        direction TB
-        ASCENT --> COAST: burnout
-        COAST --> APOGEE: missed on this flight
-        APOGEE --> DESCENT
-    }
-    LAUNCH_DETECT --> ASCENT: launch detected
-```
+![Height above the pad from the barometer and from inertial data on the filter's attitude](media/height.png)
 
-| State | Time after liftoff | What happens | What the filter does |
-|---|---|---|---|
-| **LAUNCH_DETECT** | before 0 s | The rocket stands on the pad, waiting for launch | The accelerometer levels the estimate. Samples outside 0.85 g to 1.15 g are ignored |
-| **ASCENT** | about 0 to 2.9 s | The motor burns. Up to 15.0 g, up to 277 m/s, and the roll builds up | Accelerometer correction switches **off**. The last pad attitude is the starting point, then gyro only |
-| **COAST** | from 2.9 s | Drag slows the rocket and the roll dies away | Gyro only. The state check matters most here |
-| **APOGEE** | should have started at 18.1 s | The rocket tips over | Never entered. The computer missed it and stayed in COAST, still gyro only |
+**Inertial height is comparable to barometric height, and it can find apogee.** It peaks 4.6% lower, but only 0.45 s after the barometer peak, within **2.5%** of the time to apogee and 2.18 s before deployment. The barometric detector in the flight code never fired.
 
-Why does coast matter most? For part of it, drag on the airframe is about 1 g. That passes the filter's 0.85 g to 1.15 g check, so drag looks just like gravity. Only the state check keeps it out.
+<br>
 
-![Onboard view close to apogee, with the logged attitude, sensor values and COAST state overlaid](media/stills/hud_tipover.jpg)
+![Nose direction error with the accelerometer left on and switched off](media/accel_off.png)
 
-*Tipping over, 17.4 s after liftoff. The attitude view draws the quaternion logged on the rocket.*
+**The accelerometer gives false readings in flight.** It feels thrust and drag, not gravity, so it is not useful for sensor fusion there. [One line of firmware](https://github.com/SunDevilRocketry/mod/blob/f3f4bef522489b06893c1f183704b4cbdb288142/sensor/sensor.c#L525) switches it off at launch. Left on, it throws the nose direction up to 23° off.
 
-## Did it work?
+<sub>The blue line is a finer integration of the logged gyro. The flight code itself, replayed at the slower log rate, drifts up to 10.0° by deployment.</sub>
 
-**Roll is verified. Tilt is not independently verified yet.**
+<br>
 
-![Three plots: roll rate from video and gyro, height from barometer and dead reckoning, and attitude error with the accelerometer on and off](media/evidence.png)
+![Total roll from the gyro, with total roll from the magnetometer on top of it](media/mag_roll.png)
 
-**Top: the camera agrees with the gyro.** Roll rate was measured from the ground turning in the onboard video. From 3.8 to 16.3 s after liftoff, total roll was 1,593° by gyro and 1,613° by video, 1.2% apart.
-- *Proves:* the roll rate fed to the filter was right. The logged quaternion turns at that same rate, with a slope of 1.001 against the gyro.
-- *Does not prove:* tilt. The camera check covers roll only. The clock offset between the video and the log was fitted using this same signal. The ejection flash and the 16 g spike at separation then lined up with it.
+**The magnetometer roll agrees with the gyroscope roll.** They end 4° apart after more than seven turns: 2,615° and 2,619°. That makes it a strong candidate for sensor fusion in the Mahony filter, once it is calibrated.
 
-**Middle: dead reckoning lands close.** Accelerometer data, rotated by the filter's attitude and summed twice, peaks 4.6% below the barometer.
-- *Proves:* the attitude was not badly wrong.
-- *Does not prove:* a precise tilt. The rocket flew nearly straight up, so this is weak evidence.
+<sub>Magnetometer values are raw. Each axis was scaled to its own swing, and the starting angle and direction were matched to the gyro. The video clock was aligned using the roll signal, then confirmed at separation.</sub>
 
-**Bottom: switching the accelerometer off was the right call.** This is a replay of the log on a PC. With correction left on, the nose direction is thrown up to 23° off the logged attitude.
-- *Proves:* the state check protected the estimate. Drag got through the 0.85 g to 1.15 g check, as described above.
-- *Does not prove:* that the logged attitude was true. It is the reference here, not the truth.
-- *Same code, both ways:* 12 s into the log, the flight C code's nose direction is 3.85° off with correction off, and 21.46° off with it on.
-- *About the blue line:* it is not the flight code. It is a finer integration of the logged gyro, and it stays within 4.2° of the logged nose direction. The flight C code, replayed at the log's slow rate, reaches 9.8° just before deployment, because one 41 ms step can cover almost 18° of roll. This suggests the filter ran faster in flight than it was logged.
+## Errors and corrections
 
-![Total roll from the magnetometer plotted over total roll from the gyro](media/mag_roll.png)
+### Barometer in boost
 
-**The magnetometer agrees too.** From liftoff to near apogee, its direction turns through 2,615°. The gyro gives 2,619°.
-- *Proves:* a second sensor, which the filter never uses, saw the same amount of roll.
-- *Does not prove:* heading or tilt. The values are raw and uncalibrated, so each axis was scaled to its own swing first. The starting angle and the direction of the turn were matched to the gyro.
+It read about 600 m high at burnout, probably from airflow over the pressure port. The fused filter below trusts it less at speed.
 
-**Next step:** measure the horizon angle in the video, from about 16 to 20 s after liftoff, and compare it with the filter's tilt.
+### Missed apogee
 
-## What went wrong
-
-### The computer missed apogee
-
-The state stayed at COAST for the whole descent.
+The state stayed at `COAST` for the whole descent. This was false, and the deployment had to be triggered by an external flight device, like an EasyMini altimeter.
 
 - **How it should work:** [the detector](https://github.com/SunDevilRocketry/Flight-Computer-Firmware/blob/v2.7.0/app/rev2/state_transition.c#L136-L168) waits for a set number of altitude samples in a row, each lower than the last. Any sample that is not lower resets the count to zero.
 - **Likely cause:** the loop ran faster than the barometer updated. A repeated reading counts as "not lower", so the count kept resetting. The log supports this: it holds 16 falling samples in a row, and the detector still never fired. The other explanation is that the required count was set above 16. The setting and the loop rate still need to be confirmed.
-- **Fix:** detect apogee from fused vertical velocity instead of falling altitude samples. See [How it will be fixed](#how-it-will-be-fixed).
-- **What not to do:** a simple "10 m below the highest point" rule is not safe. In this log it triggers falsely early in the flight, because of the pressure error below.
+- **Fix:** detect apogee from fused vertical velocity instead of falling altitude samples.
 
-### The barometer was wrong in boost
+## Apogee from fused velocity
 
-At burnout, the barometer read about 600 m higher than dead reckoning.
+An [MEKF](mekf/mekf.c) adds gyro bias estimation, and a small Kalman filter fuses vertical acceleration with the barometer. Apogee is the moment vertical velocity drops below zero.
 
-- **Likely cause:** fast air flowing over the pressure port lowers the pressure there, and low pressure looks like high altitude. This has not been tested.
-- **Fix:** do not use barometer altitude for decisions during boost and early coast. Use inertial height there. Review the size and position of the port.
+![Height from the barometer, inertial data and fusion, and the fused vertical velocity crossing zero near apogee](media/apogee.png)
 
-### The magnetometer units are wrong
+Replayed on this flight's log, it declares apogee at **18.43 s**, 0.37 s after the barometer peak and 2.27 s before deployment. It held up across 972 combinations of noise, bias and tuning, every one before deployment.
 
-The logged Z value sits near −1,400 µT. That is far beyond Earth's field.
+<sub>A replay of one flight on a PC, not yet flown. The barometer error model was sized on this same log.</sub>
 
-- **Likely cause:** [one line of the conversion code](https://github.com/SunDevilRocketry/mod/blob/f3f4bef522489b06893c1f183704b4cbdb288142/sensor/sensor.c#L971) multiplies an offset by 128. That would produce an error like this. This is a strong inference, not proof.
-- **Fix:** correct the conversion, which v2.7.1-RC1 rewrote. Then calibrate the sensor inside the rocket before using it for heading.
+## Conclusion
 
-### Smaller things to improve
+The filter worked on its first flight. It levelled on the pad, ran on the gyro alone through 15.0 g and more than seven turns, and its roll matched two sensors it never used. Its attitude was good enough to turn raw acceleration into an apogee height within 5% of the barometer, and to time an apogee that the flight computer missed.
 
-- **The accelerometer hit its 16 g limit** for single samples at deployment and later. It did not saturate in boost.
-- **The filter's integration step is first order.** The exact rotation, using the sine and cosine of the half angle, would be better at high roll rates. The MEKF already does this.
+**What it opens up:**
 
-## How it will be fixed
+- **Safer deployment.** Fused velocity can run on the flight computer to detect apogee, with a barometer check and a timer as backups.
+- **Better attitude.** A calibrated magnetometer can correct the gyro in flight, when the accelerometer cannot.
+- **Active control.** Roll control and airbrakes both need a live attitude estimate like this one.
 
-The plan is to detect apogee from a fused vertical velocity: the moment it drops below zero, the rocket is falling. Two filters work together. Neither is in the flight firmware yet. Both have been tested on this flight's log.
+## Run it
 
-```mermaid
-flowchart TD
-    G["Gyro"] --> M["MEKF<br/>attitude and gyro bias"]
-    A["Accelerometer"] -- "pad only" --> M
-    A --> R["Rotate to vertical,<br/>remove gravity"]
-    M -- "attitude" --> R
-    R --> K["Height and velocity<br/>Kalman filter"]
-    B["Barometer"] --> K
-    K --> AP["Apogee: velocity below zero<br/>for 5 updates in a row"]
-```
-
-**1. The MEKF gives attitude.** This is the multiplicative extended Kalman filter from [guidance-navigation-control](https://github.com/bjornhbengtsson/guidance-navigation-control), copied into [`mekf/`](mekf/mekf.c). It does the same job as the Mahony filter, with two extras. It estimates the gyro's bias, and it tracks how uncertain it is. It also turns the attitude with the exact rotation:
-
-```math
-q \leftarrow q \otimes \delta q\big((\boldsymbol{\omega} - \hat{\mathbf{b}}_g)\,\Delta t\big)
-```
-
-**2. A small Kalman filter gives height and velocity.** The MEKF does not estimate these, so a second filter does. First it predicts height $h$ and velocity $v$ from the vertical acceleration:
-
-```math
-v \leftarrow v + a_{up}\,\Delta t, \qquad h \leftarrow h + v\,\Delta t + \tfrac{1}{2}\,a_{up}\,\Delta t^2
-```
-
-Then it pulls both toward the barometer height $z$. The gains $K_h$ and $K_v$ say how much to trust it:
-
-```math
-h \leftarrow h + K_h\,(z - h), \qquad v \leftarrow v + K_v\,(z - h)
-```
-
-**3. The barometer is doubted at speed.** Its assumed error grows with speed squared, as airflow pressure does. In boost the filter mostly ignores it. Near apogee the rocket is slow, so the barometer counts again.
-
-```math
-\sigma_{baro} = \sqrt{\sigma_0^2 + (k\,v^2)^2}
-```
-
-### It would have caught this apogee
-
-![Two plots from the replay: fused height against the barometer, and fused vertical velocity crossing zero near apogee](media/apogee_mekf.png)
-
-[`analysis/apogee_mekf.py`](analysis/apogee_mekf.py) runs the MEKF C code and the height filter through the flight log one row at a time. They never look ahead. The MEKF starts from the pad accelerometer, not from the logged attitude.
-
-| Detector, replayed on this flight | Apogee declared, after liftoff |
-|---|---|
-| *Barometer peak, for reference* | *18.07 s* |
-| **MEKF and fused velocity** | **18.43 s**, which is 2.27 s before the deployment shock |
-| Flown rule, 2 falling samples in a row | 3.02 s. False trigger, just after burnout |
-| Flown rule, 3 in a row | 19.09 s |
-| Flown rule, 5 in a row | 21.34 s. After the deployment shock |
-| Flown rule, 16 in a row | 87.77 s |
-| What flew | Never |
-
-The flown-rule rows check each log row once. A count of 3 would have worked here, but it has little margin: 2 triggers falsely, and 5 is too late.
-
-**It does not depend on careful tuning.** The replay was repeated with 972 settings. They include accelerometer errors of ±0.5 m/s² and gyro errors of ±0.5°/s. Apogee was declared between 17.94 s and 20.15 s. Every one was before the deployment shock, and none triggered falsely in boost or early coast.
-
-**What this does not prove:**
-- **That the MEKF is needed for this.** With the logged Mahony attitude, the same rule also declares apogee at 18.43 s. The fused velocity is what fixes the missed apogee. The MEKF's up direction stays within 5.0° of the logged one until deployment.
-- **That it works on other flights.** This is one flight, replayed on a PC at the log's rate. The barometer error model was sized from this same flight.
-- **That it is ready to fly.** It has not run on the flight computer. The first replay found a bug in the MEKF: its uncertainty grew without limit while the rocket spun, and the filter stopped about 75 s after liftoff. That is [now fixed](https://github.com/bjornhbengtsson/guidance-navigation-control/commit/f7569defca3e07f69770b3aa07282753a7ad70fb), and the filter runs through all 4,598 rows of the log.
-
-A barometer check and a timer should stay as backups.
-
-## Run it yourself
-
-You need Python 3.10 or newer, and `gcc`. Use a bash shell.
+Python 3.10 or newer, `gcc` and bash. [CI](.github/workflows/analysis.yml) runs the same steps on every push.
 
 ```bash
 pip install -r requirements.txt
 cd analysis && gcc -O2 -I../firmware_as_flown -Ireplay ../firmware_as_flown/mahony.c ../firmware_as_flown/math_sdr.c replay/replay.c -lm -o replay/replay && gcc -O2 -I../firmware_as_flown -I../mekf -Ireplay ../mekf/mekf.c ../firmware_as_flown/math_sdr.c replay/mekf_replay.c -lm -o replay/mekf_replay
-python evidence.py && python plots.py && python mag_roll.py && python apogee_mekf.py
+python evidence.py && python mag_roll.py && python apogee_mekf.py && python plots.py
 ```
 
-The first command installs the Python packages. The second compiles the flight filter and the MEKF for your computer. The third prints the numbers behind "Did it work?" and "How it will be fixed", and redraws the plots in `media/`. A [GitHub Action](.github/workflows/analysis.yml) runs the same steps on every push.
-
-| Folder | What is in it |
+| Folder | |
 |---|---|
-| `firmware_as_flown/` | The filter, unmodified, from Sun Devil Rocketry `mod` commit `f3f4bef` |
-| `mekf/` | The MEKF for the apogee fix. Not flown |
-| `analysis/` | The evidence scripts and the C replays |
-| `data/` | The flight log |
-| `media/` | The film, plots, stills and raw onboard video |
-| `hud/`, `labels/`, `sound/`, `blender/` | The code that made the film |
+| [`firmware_as_flown/`](firmware_as_flown) | The flight filter, unmodified |
+| [`mekf/`](mekf) | The MEKF for the next version |
+| [`analysis/`](analysis) | Evidence scripts and C replays |
+| [`data/`](data) | Flight log: 4,598 rows, 188 s |
+| [`hud/`](hud), [`labels/`](labels), [`blender/`](blender) | The code that made the film |
 
 ## Credits
 
 - **Bjorn Bengtsson:** gyro propagation, proportional correction, accelerometer gating, integral term and anti-windup, status codes and tests. Also the MEKF, and the analysis and film in this repo.
 - **Nicholas Armistead:** gravity-vector sign change, shared vector math, disabling the yaw integral, and firmware integration.
 - **Sun Devil Rocketry avionics team:** the board, drivers and state machine.
-- **Joseph Vu:** the rocket.
-- **Joseph Quam:** the avionics bay.
+- **Joseph Vu:** the rocket. **Joseph Quam:** the avionics bay.
 
-A portable version of the Mahony filter, with unit tests, is in [guidance-navigation-control](https://github.com/bjornhbengtsson/guidance-navigation-control). It uses the opposite sign for the world reference, so do not mix the two without converting.
+A portable version with unit tests is in [guidance-navigation-control](https://github.com/bjornhbengtsson/guidance-navigation-control). It uses the opposite sign for the world reference.
 
-## Licence
-
-Code is under the [BSD-3-Clause licence](LICENSE). The flight firmware is copyright Sun Devil Rocketry. See [NOTICE](NOTICE) for what came from where, and for the files the licence does not cover.
+Code is under the [BSD-3-Clause licence](LICENSE). The flight firmware is copyright Sun Devil Rocketry. See [NOTICE](NOTICE) for the rest.

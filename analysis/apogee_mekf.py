@@ -51,25 +51,6 @@ def declare(hit, n):
 apogee = lambda v: declare((v < 0) & (d.st.values == COAST), 5)                 # the proposed rule
 falling = lambda n: declare(np.r_[False, np.diff(d.alt.values) < 0], n)         # the rule that flew, once per log row
 
-def plot(s, hit, peak):
-    import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
-    S, T1, T2, BL, OR = "#191919", "#efefef", "#9c9c9c", "#338ced", "#e76624"
-    plt.rcParams.update({"font.size": 13, "axes.facecolor": S, "figure.facecolor": S, "text.color": T1, "axes.labelcolor": T2, "xtick.color": T2, "ytick.color": T2, "axes.edgecolor": "#3a3a3a"})
-    f, ax = plt.subplots(2, 1, figsize=(9, 10))
-    def deco(a, title, sub, yl):
-        a.set_title(title, loc="left", fontsize=17, fontweight="bold", pad=30); a.text(0, 1.03, sub, transform=a.transAxes, color=T2, fontsize=12.5)
-        a.set_ylabel(yl); a.grid(axis="y", color="#2c2c2c"); a.set_axisbelow(True); a.tick_params(length=0)
-        [a.spines[k].set_visible(False) for k in ("top", "right", "left")]
-    a = ax[0]; a.plot(t, baro, color=BL, lw=2, label="Barometer alone"); a.plot(t, s[:, 0], color=OR, lw=2, label="Fused height")
-    a.set_xlim(0, 22); a.set_ylim(0, 2400); a.legend(frameon=False, loc="lower right", labelcolor=T1)
-    deco(a, "Fused height ignores the boost error", "Height above the pad. MEKF attitude, PC replay of the flight log", "m")
-    a = ax[1]; a.axhline(0, color=T2, lw=1); a.plot(t, s[:, 1], color=OR, lw=2); a.set_xlim(14, 22); a.set_ylim(-25, 60)
-    for T, n, yy in ((peak, "Barometer peak\n%.2f s" % peak, 48), (hit, "Fused velocity\ndeclares apogee\n%.2f s" % hit, 30), (DEPLOY, "Deployment\nshock %.1f s" % DEPLOY, 48)):
-        a.axvline(T, color=T2, lw=1, ls=":"); r = T == peak; a.text(T + (-.1 if r else .1), yy, n, ha="right" if r else "left", fontsize=12)
-    a.scatter([hit], [s[np.abs(t-hit).argmin(), 1]], s=60, color=OR, edgecolor=S, lw=1.2, zorder=3)
-    deco(a, "Fused velocity catches apogee before deployment", "Vertical velocity. Below zero means falling", "m/s"); a.set_xlabel("Seconds after liftoff")
-    f.tight_layout(h_pad=2.5); f.savefig("../media/apogee_mekf.png", dpi=120)
-
 if __name__ == "__main__":
     up = mekf(); print("MEKF ran all %d rows" % len(up)); s = fuse(up)[:, :, 0]; hit = apogee(s[:, 1]); peak = t[np.argmax(np.where(t < 30, baro, 0))]
     f = (t > 0) & (t < DEPLOY)
@@ -87,4 +68,3 @@ if __name__ == "__main__":
     x = np.array([q[0] for q in T]); print("sweep: %d settings, declared from %.2f to %.2f s, %d after deployment, %d never" % (len(x), np.nanmin(x), np.nanmax(x), (x > DEPLOY).sum(), np.isnan(x).sum()))
     T.sort(); print("  earliest", [float(q) for q in T[0]], "latest", [float(q) for q in T[-1]], "(accel std, gyro offset, sig_a, sig_b, k factor, accel error)")
     print("flown rule at the log rate:", ", ".join("%d samples %.2f s" % (n, falling(n)) for n in (2, 3, 5, 10, 16)))
-    plot(s, hit, peak)

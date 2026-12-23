@@ -30,7 +30,7 @@ jobs:
         run: gcc -O2 -I../firmware_as_flown -I../mekf -Ireplay ../mekf/mekf.c ../firmware_as_flown/math_sdr.c replay/mekf_replay.c -lm -o replay/mekf_replay
       - name: Compare the replay with the flight log
         run: python evidence.py
-      - name: Redraw the evidence plots
+      - name: Redraw the README figures
         run: python plots.py
       - name: Check roll against the magnetometer
         run: python mag_roll.py
@@ -40,6 +40,9 @@ jobs:
         with:
           name: plots
           path: |
-            media/evidence.png
+            media/flight.png
+            media/roll_video.png
+            media/height.png
+            media/accel_off.png
             media/mag_roll.png
-            media/apogee_mekf.png
+            media/apogee.png
