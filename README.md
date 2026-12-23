@@ -256,8 +256,7 @@ flowchart TD
     M -- "attitude" --> R
     R --> K["Height and velocity<br/>Kalman filter"]
     B["Barometer"] --> K
-    K --> D{"Velocity below zero,<br/>5 updates in a row?"}
-    D -- "yes" --> AP["Apogee"]
+    K --> AP["Apogee: velocity below zero<br/>for 5 updates in a row"]
 ```
 
 **1. The MEKF gives attitude.** This is the multiplicative extended Kalman filter from [guidance-navigation-control](https://github.com/bjornhbengtsson/guidance-navigation-control), copied into [`mekf/`](mekf/mekf.c). It does the same job as the Mahony filter, with two extras. It estimates the gyro's bias, and it tracks how uncertain it is. It also turns the attitude with the exact rotation:
