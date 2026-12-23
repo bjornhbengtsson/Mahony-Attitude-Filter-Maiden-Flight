@@ -66,7 +66,9 @@ The excerpts below are copied from [`firmware_as_flown/mahony.c`](firmware_as_fl
 
 If the current attitude is right, where should "up" appear to the sensor?
 
-$$\hat{\mathbf{g}}_b = q^{*} \otimes \hat{\mathbf{g}}_w \otimes q, \qquad \hat{\mathbf{g}}_w = (0,\ 0,\ -1)$$
+```math
+\hat{\mathbf{g}}_b = q^{*} \otimes \hat{\mathbf{g}}_w \otimes q, \qquad \hat{\mathbf{g}}_w = (0,\ 0,\ -1)
+```
 
 ```c
     gravity_world.w = 0.0f;
@@ -85,7 +87,9 @@ This turns a fixed world direction into the rocket's own frame. The code calls i
 
 How far is the prediction from what the accelerometer measured?
 
-$$\mathbf{e} = \hat{\mathbf{a}} \times \hat{\mathbf{g}}_b$$
+```math
+\mathbf{e} = \hat{\mathbf{a}} \times \hat{\mathbf{g}}_b
+```
 
 ```c
     /*
@@ -103,7 +107,9 @@ The cross product is zero when the two directions line up. When they do not, it 
 
 Nudge the measured angular velocity so the error shrinks.
 
-$$\boldsymbol{\omega}' = \boldsymbol{\omega} + K_p\,\mathbf{e} + K_i\!\int\!\mathbf{e}\,dt$$
+```math
+\boldsymbol{\omega}' = \boldsymbol{\omega} + K_p\,\mathbf{e} + K_i\!\int\!\mathbf{e}\,dt
+```
 
 ```c
     proportional_correction = vector_scale(attitude_error, filter->proportional_gain);
@@ -120,7 +126,9 @@ This flight used `Kp = 1.0` and `Ki = 0`. The integral term is in the code, but 
 
 Turn the attitude by the corrected angular velocity, then clean up the result.
 
-$$\dot{q} = \tfrac{1}{2}\,q \otimes \boldsymbol{\omega}', \qquad q \leftarrow \frac{q + \dot{q}\,\Delta t}{\lVert q + \dot{q}\,\Delta t \rVert}$$
+```math
+\dot{q} = \tfrac{1}{2}\,q \otimes \boldsymbol{\omega}', \qquad q \leftarrow \frac{q + \dot{q}\,\Delta t}{\lVert q + \dot{q}\,\Delta t \rVert}
+```
 
 ```c
 /* q_dot = 0.5 * q * omega_body */
@@ -254,19 +262,27 @@ flowchart LR
 
 **1. The MEKF gives attitude.** This is the multiplicative extended Kalman filter from [guidance-navigation-control](https://github.com/bjornhbengtsson/guidance-navigation-control), copied into [`mekf/`](mekf/mekf.c). It does the same job as the Mahony filter, with two extras. It estimates the gyro's bias, and it tracks how uncertain it is. It also turns the attitude with the exact rotation:
 
-$$q \leftarrow q \otimes \delta q\big((\boldsymbol{\omega} - \hat{\mathbf{b}}_g)\,\Delta t\big)$$
+```math
+q \leftarrow q \otimes \delta q\big((\boldsymbol{\omega} - \hat{\mathbf{b}}_g)\,\Delta t\big)
+```
 
 **2. A small Kalman filter gives height and velocity.** The MEKF does not estimate these, so a second filter does. First it predicts height $h$ and velocity $v$ from the vertical acceleration:
 
-$$v \leftarrow v + a_{up}\,\Delta t, \qquad h \leftarrow h + v\,\Delta t + \tfrac{1}{2}\,a_{up}\,\Delta t^2$$
+```math
+v \leftarrow v + a_{up}\,\Delta t, \qquad h \leftarrow h + v\,\Delta t + \tfrac{1}{2}\,a_{up}\,\Delta t^2
+```
 
 Then it pulls both toward the barometer height $z$. The gains $K_h$ and $K_v$ say how much to trust it:
 
-$$h \leftarrow h + K_h\,(z - h), \qquad v \leftarrow v + K_v\,(z - h)$$
+```math
+h \leftarrow h + K_h\,(z - h), \qquad v \leftarrow v + K_v\,(z - h)
+```
 
 **3. The barometer is doubted at speed.** Its assumed error grows with speed squared, as airflow pressure does. In boost the filter mostly ignores it. Near apogee the rocket is slow, so the barometer counts again.
 
-$$\sigma_{baro} = \sqrt{\sigma_0^2 + (k\,v^2)^2}$$
+```math
+\sigma_{baro} = \sqrt{\sigma_0^2 + (k\,v^2)^2}
+```
 
 ### It would have caught this apogee
 
