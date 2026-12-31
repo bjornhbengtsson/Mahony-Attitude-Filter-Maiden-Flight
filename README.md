@@ -4,7 +4,10 @@
 
 *Click the loop to watch the [full film on YouTube](https://youtu.be/AqYHhS2tfgw) (71 s, with a soundtrack over the real launch audio). The launch footage and the numbers on screen are real.*
 
-An attitude filter written in embedded C. Successfully flown on its maiden high power rocket flight on 24 October 2026.
+Here's an exciting video I put together showcasing our flight computer and a successful rocket flight. 
+Last summer I wrote a Mahony attitude filter in embedded C to improve our attitude determination for eventual controlled flight. This semester the code ran on its maiden flight, with great success - through 15 g acceleration and up to almost 10k ft apogee above sea level - computing quaternions onboard, translating reference frames, and propagating attitude quaternions using gyro sensor data for near-perfect attitude determination. 
+Thank God.
+
 
 | 2,115 m | 277 m/s | 15.0 g | 2,619° | 0.999 |
 |:---:|:---:|:---:|:---:|:---:|
