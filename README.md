@@ -159,6 +159,14 @@ A quaternion is a valid rotation only when its length is 1. Each small step stre
 
 <sub>Magnetometer values are raw. Each axis was scaled to its own swing, and the starting angle and direction were matched to the gyro. The video clock was aligned using the roll signal, then confirmed at separation.</sub>
 
+<br>
+
+![Nose tilt from the flight filter and from the onboard video, with the nose-direction error below](media/pitch_yaw.png)
+
+![Horizon predicted by the filter in yellow and the detected horizon edge in red, on three onboard video frames](media/horizon_overlay.png)
+
+Nose tilt matched the onboard video's horizon within about 2° RMS near apogee.
+
 ## Errors and corrections
 
 ### Barometer in boost
